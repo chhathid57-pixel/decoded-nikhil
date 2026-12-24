@@ -1,0 +1,37 @@
+name: Build Android APK & Native SO
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+      - name: Install Android SDK components
+        run: |
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses; true
+          $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" "cmake;3.22.1" "ndk;26.1.10909125"
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+      - name: Build Debug APK
+        run: gradle assembleDebug --stacktrace
+      - name: Collect .so files
+        run: |
+          mkdir -p build_outputs/so_libs
+          find app/build/intermediates/cmake/debug/obj -name "*.so" -exec cp --parents {} build_outputs/so_libs/ \; ; true
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decoded_nxkhil-debug-apk
+          path: app/build/outputs/apk/debug/*.apk
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v4
+        with:
+          name: decoded_nxkhil-native-so
+          path: build_outputs/so_libs/
+          if-no-files-found: warn
