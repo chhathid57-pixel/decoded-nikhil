@@ -14,7 +14,8 @@ jobs:
           distribution: 'temurin'
       - name: Install Android SDK components
         run: |
-          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses; true
+          set +e
+          yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-34" "build-tools;34.0.0" "cmake;3.22.1" "ndk;26.1.10909125"
       - uses: gradle/actions/setup-gradle@v4
         with:
@@ -23,8 +24,10 @@ jobs:
         run: gradle assembleDebug --stacktrace
       - name: Collect .so files
         run: |
+          set +e
           mkdir -p build_outputs/so_libs
-          find app/build/intermediates/cmake/debug/obj -name "*.so" -exec cp --parents {} build_outputs/so_libs/ \; ; true
+          find app/build/intermediates -name "libdecoded_nxkhil.so" -exec cp --parents {} build_outputs/so_libs/ \;
+          exit 0
       - uses: actions/upload-artifact@v4
         with:
           name: decoded_nxkhil-debug-apk
